@@ -3,20 +3,25 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { setTimeout as delay } from "node:timers/promises";
-const file = readFileSync("dist/SourceTrail-Mobile-v6.html", "utf8");
+const file = readFileSync("dist/SourceTrail-Mobile-v7.html", "utf8");
 
 async function setup(
   t: TestContext,
-  options: { blocked?: boolean; cache?: string } = {},
+  options: { blocked?: boolean; cache?: string; desktop?: typeof fetch } = {},
 ) {
   const failures: string[] = [];
   const log = new VirtualConsole();
   log
     .on("jsdomError", (e) => failures.push(e.message))
     .on("error", (e) => failures.push(String(e)));
-  const dom = new JSDOM(file, {
+  const documentHTML = options.desktop
+    ? readFileSync("dist/index.html", "utf8")
+        .replace("__ST_RUNTIME__", "desktop")
+        .replace("__ST_TOKEN__", "ui-test")
+    : file;
+  const dom = new JSDOM(documentHTML, {
     url: options.blocked
-      ? "file:///SourceTrail-Mobile-v6.html"
+      ? "file:///SourceTrail-Mobile-v7.html"
       : "https://offline.test/",
     pretendToBeVisual: true,
     runScripts: "dangerously",
@@ -31,10 +36,16 @@ async function setup(
         this.open = false;
       };
       w.confirm = () => true;
-      w.fetch = async () => {
-        failures.push("Unexpected outbound request");
-        throw Error("offline");
-      };
+      if (options.desktop) {
+        w.AbortSignal = AbortSignal;
+        w.AbortController = AbortController;
+      }
+      w.fetch =
+        options.desktop ??
+        (async () => {
+          failures.push("Unexpected outbound request");
+          throw Error("offline");
+        });
       w.TextEncoder = TextEncoder;
       w.TextDecoder = TextDecoder;
       if (options.cache) w.localStorage.setItem("sourcetrail-6", options.cache);
@@ -146,4 +157,148 @@ test("partial cached state is rejected, language switch and offline update guard
   select.dispatchEvent(new w.Event("change", { bubbles: true }));
   await until(() => d.documentElement.lang === "kn");
   assert.ok(d.body.textContent?.includes("ಹುಡುಕಿ"));
+});
+
+test("agent team runs offline, explains a held item, and never contacts the network", async (t) => {
+  const { all, click, until, button, w } = await setup(t);
+  await click("Agent team");
+  await click("Explore Microsoft");
+  await click("Run team");
+  await until(() => all(".agent-result").length === 1);
+  assert.match(all(".agent-result")[0].textContent!, /different audiences/);
+  assert.ok(all(".agent-result a").length >= 2);
+  assert.equal(all(".agent-node.visited").length, 6);
+  assert.ok(button("Run team"));
+  assert.ok(
+    !Object.keys(w.localStorage).some((k) =>
+      k.startsWith("sourcetrail-7:agent:"),
+    ),
+  );
+});
+test("the packaged interface stores feedback separately and clears just one role", async (t) => {
+  const { all, click, until, w } = await setup(t);
+  await click("Agents");
+  await click("ISRO");
+  await click(all(".agent-settings input")[0]);
+  await click("Run team");
+  await until(() => all(".agent-result").length > 0);
+  await click("Helpful");
+  assert.ok(
+    w.localStorage.getItem("sourcetrail-7:agent:Career")?.includes("helpful"),
+  );
+  await click("Clear Career memory");
+  assert.equal(w.localStorage.getItem("sourcetrail-7:agent:Career"), null);
+  assert.ok(w.localStorage.getItem("sourcetrail-7:agent:Research"));
+  await click("Clear all agent memory");
+  assert.ok(
+    !Object.keys(w.localStorage).some((k) =>
+      k.startsWith("sourcetrail-7:agent:"),
+    ),
+  );
+});
+test("agent results remain usable on file origins that deny persistent storage", async (t) => {
+  const { all, click, until } = await setup(t, { blocked: true });
+  await click("Agents");
+  await click(all(".agent-settings input")[0]);
+  await click("Run team");
+  await until(() => all(".agent-result").length > 0);
+  assert.ok(
+    all("[role=alert]").some((e) =>
+      e.textContent?.includes("could not be saved"),
+    ),
+  );
+  assert.equal(all(".vote").length, 0);
+});
+test("existing profile erase clears agent memory too", async (t) => {
+  const { all, click, until, w } = await setup(t);
+  await click("Agents");
+  await click(all(".agent-settings input")[0]);
+  await click("Run team");
+  await until(() => all(".agent-result").length > 0);
+  assert.ok(
+    Object.keys(w.localStorage).some((k) =>
+      k.startsWith("sourcetrail-7:agent:"),
+    ),
+  );
+  await click("Profile");
+  await click("Delete all local app data");
+  assert.ok(
+    !Object.keys(w.localStorage).some((k) =>
+      k.startsWith("sourcetrail-7:agent:"),
+    ),
+  );
+});
+
+test("desktop uses the local action API only by choice, then falls back on a bad response", async (t) => {
+  const bodies: string[] = [];
+  const { all, click, until } = await setup(t, {
+    desktop: async (url, init) => {
+      if (url === "/api/agents/options")
+        return Response.json({ configured: true });
+      if (url === "/api/agents/plan") {
+        bodies.push(String(init?.body));
+        return Response.json({
+          action: bodies.length === 1 ? "widen" : "illegal",
+        });
+      }
+      if (url === "/api/changes")
+        return Response.json({ events: [], monitorMinutes: 0 });
+      return Response.json({});
+    },
+  });
+  await click("Agents");
+  await click("ISRO");
+  await click("Run team");
+  await until(() => all(".agent-result").length);
+  assert.equal(bodies.length, 0);
+  const model = all(".agent-settings label").find((e) =>
+    e.textContent?.includes("Ollama"),
+  )!;
+  await click(model.querySelector("input")!);
+  await click("Run team");
+  await until(() => all(".agent-result").length && bodies.length > 0);
+  assert.equal(bodies.length, 2);
+  assert.equal(JSON.parse(bodies[0]).role, "Supervisor");
+  assert.ok(!bodies.join("").includes("ISRO"));
+  assert.ok(
+    all(".warn").some((x) =>
+      x.textContent?.includes("Local policies completed"),
+    ),
+  );
+  assert.match(all(".agent-log")[0].textContent!, /widen.*ollama/);
+});
+test("stopping live verification aborts requests without saving agent history", async (t) => {
+  const signals: AbortSignal[] = [];
+  const { all, click, until, w } = await setup(t, {
+    desktop: async (url, init) => {
+      if (url === "/api/changes")
+        return Response.json({ events: [], monitorMinutes: 0 });
+      if (String(url).startsWith("/api/guide?")) {
+        const signal = init!.signal!;
+        signals.push(signal);
+        return new Promise<Response>((_, reject) =>
+          signal.addEventListener("abort", () => reject(signal.reason)),
+        );
+      }
+      return Response.json({});
+    },
+  });
+  await click("Agents");
+  await click("ISRO");
+  await click(all(".agent-settings input")[0]);
+  const live = all(".agent-settings label").find((e) =>
+    e.textContent?.includes("online"),
+  )!;
+  await click(live.querySelector("input")!);
+  await click("Run team");
+  await until(() => signals.length === 2);
+  await click("Stop");
+  assert.ok(signals.every((signal) => signal.aborted));
+  assert.equal(all(".agent-result").length, 0);
+  assert.match(all(".agent-status")[0].textContent!, /Review stopped/);
+  assert.ok(
+    !Object.keys(w.localStorage).some((k) =>
+      k.startsWith("sourcetrail-7:agent:"),
+    ),
+  );
 });
