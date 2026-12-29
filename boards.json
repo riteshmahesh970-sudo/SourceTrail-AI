@@ -1,0 +1,12 @@
+{
+  "databricks":["Databricks","databricks.com"],
+  "stripe":["Stripe","stripe.com"],
+  "cloudflare":["Cloudflare","boards.greenhouse.io"],
+  "pinterest":["Pinterest","www.pinterestcareers.com"],
+  "figma":["Figma","boards.greenhouse.io"],
+  "mongodb":["MongoDB","www.mongodb.com"],
+  "airbnb":["Airbnb","careers.airbnb.com"],
+  "verkada":["Verkada","job-boards.greenhouse.io"],
+  "roblox":["Roblox","careers.roblox.com"],
+  "scaleai":["Scale AI","job-boards.greenhouse.io"]
+}

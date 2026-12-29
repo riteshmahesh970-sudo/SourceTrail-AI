@@ -1,0 +1,175 @@
+"""SourceTrail desktop host. No remote account, arbitrary URL fetch or remote LLM."""
+
+import argparse
+import asyncio
+import os
+import secrets
+import threading
+import webbrowser
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+
+os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
+import httpx
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field, ConfigDict
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from pipeline import ROOT, BOARDS, research
+from feeds import Cache, Monitor, GUIDES, inspect_program, iso
+
+
+class Query(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=320)
+
+
+def application(db, watch=0, model="", transport=None):
+    cache = Cache(db)
+    token = secrets.token_urlsafe(24)
+    slots = asyncio.Semaphore(2)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with httpx.AsyncClient(transport=transport, timeout=12) as client:
+            app.state.monitor = Monitor(cache, client)
+            task = asyncio.create_task(app.state.monitor.run(watch)) if watch else None
+            try:
+                yield
+            finally:
+                if task:
+                    task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await task
+
+    app = FastAPI(
+        title="SourceTrail AI",
+        version="6.0.0",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
+    )
+
+    @app.middleware("http")
+    async def local(request: Request, call_next):
+        if request.url.path.startswith("/api/"):
+            if (
+                request.headers.get("X-SourceTrail") != token
+                or request.headers.get("sec-fetch-site", "same-origin") == "cross-site"
+            ):
+                return JSONResponse(
+                    {"error": "Open the local app again"}, status_code=403
+                )
+            if request.method == "POST":
+                size = request.headers.get("content-length", "")
+                if not size.isdecimal() or len(size) > 5 or int(size) > 4096:
+                    return JSONResponse({"error": "Request too large"}, status_code=413)
+        resp = await call_next(request)
+        resp.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
+            }
+        )
+        return resp
+
+    @app.get("/", response_class=HTMLResponse)
+    def home():
+        return (
+            (ROOT / "dist/index.html")
+            .read_text("utf8")
+            .replace("__ST_RUNTIME__", "desktop")
+            .replace("__ST_TOKEN__", token)
+        )
+
+    @app.get("/api/feed")
+    async def feed(board: str):
+        if board not in BOARDS:
+            raise HTTPException(404)
+        try:
+            return await app.state.monitor.update(board)
+        except (
+            httpx.HTTPError,
+            TimeoutError,
+            ValueError,
+            KeyError,
+            TypeError,
+            AttributeError,
+            OverflowError,
+        ):
+            raise HTTPException(
+                503, "Board unavailable. Previous snapshot retained."
+            ) from None
+
+    @app.get("/api/guide")
+    async def guide(id: str):
+        if id not in GUIDES:
+            raise HTTPException(404)
+        try:
+            async with slots:
+                digest = await inspect_program(id, app.state.monitor.client)
+            return {"hash": digest, "checked": iso()}
+        except (httpx.HTTPError, TimeoutError, ValueError):
+            raise HTTPException(503, "Source could not be checked.") from None
+
+    @app.get("/api/changes")
+    def changes():
+        return {"events": cache.events(), "monitorMinutes": watch}
+
+    @app.get("/api/snapshots")
+    def snapshots():
+        return {
+            b: {"checked": t, "rows": rows}
+            for b in BOARDS
+            for t, rows in [cache.snapshot(b)]
+            if t
+        }
+
+    @app.post("/api/research")
+    async def query(request: Query):
+        if not request.query.strip():
+            raise HTTPException(422, "Empty query")
+        async with slots:
+            return await run_in_threadpool(research, request.query, cache.all(), model)
+
+    return app
+
+
+if __name__ == "__main__":
+    arg = argparse.ArgumentParser()
+    arg.add_argument(
+        "--db", type=Path, default=Path.home() / "SourceTrail" / "sources.sqlite3"
+    )
+    arg.add_argument("--port", type=int, default=8734)
+    arg.add_argument(
+        "--watch-minutes",
+        type=int,
+        default=0,
+        help="0 disables background fetching, minimum 15",
+    )
+    arg.add_argument(
+        "--ollama", default="", help="Optional installed model for local ranking"
+    )
+    arg.add_argument("--no-browser", action="store_true")
+    args = arg.parse_args()
+    if not 1 <= args.port <= 65535:
+        arg.error("Choose a port between 1 and 65535")
+    if args.watch_minutes and args.watch_minutes < 15:
+        arg.error("Choose 0 or at least 15 minutes")
+    if not (ROOT / "dist/index.html").is_file():
+        arg.error("Build with npm ci and npm run build first")
+    host = application(args.db, args.watch_minutes, args.ollama)
+    if not args.no_browser:
+        threading.Timer(
+            1.2, webbrowser.open, args=(f"http://127.0.0.1:{args.port}/",)
+        ).start()
+    uvicorn.run(host, host="127.0.0.1", port=args.port, access_log=False)
