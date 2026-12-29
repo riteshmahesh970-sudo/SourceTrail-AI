@@ -302,3 +302,54 @@ test("stopping live verification aborts requests without saving agent history", 
     ),
   );
 });
+test("browser Autopilot starts, survives navigation, repeats, pauses and deletes", async (t) => {
+  const { all, button, click, until, w } = await setup(t);
+  const key = "sourcetrail-7:autopilot";
+  const state = () => JSON.parse(w.localStorage.getItem(key) || "null");
+  await click("Agents");
+  await click("ISRO");
+  assert.equal(state(), null);
+  await click("Start Autopilot");
+  await until(() => state()?.history.length === 1);
+  assert.equal(state().history[0].ids.length, 2);
+  await click("View latest review");
+  assert.equal(all(".agent-result").length, 2);
+  await click("Discover");
+  await click("Agents");
+  assert.ok(button("Pause Autopilot"));
+  await click("Check now");
+  await until(() => state().history.length === 2);
+  await click("Pause Autopilot");
+  assert.equal(state().paused, true);
+  await click("Resume Autopilot");
+  await until(() => state().history.length === 3);
+  await click("Delete schedule");
+  assert.equal(state(), null);
+  assert.ok(button("Start Autopilot"));
+});
+test("overdue Autopilot resumes on opening, deduplicates wake events and clears with profile", async (t) => {
+  const { click, until, w } = await setup(t);
+  const key = "sourcetrail-7:autopilot";
+  await click("Agents");
+  await click("ISRO");
+  await click("Start Autopilot");
+  const read = () => JSON.parse(w.localStorage.getItem(key) || "null");
+  await until(() => read()?.history.length);
+  w.localStorage.setItem(key, JSON.stringify({ ...read(), due: 0 }));
+  w.dispatchEvent(new w.StorageEvent("storage", { key }));
+  for (let n = 0; n < 4; n++) w.dispatchEvent(new w.Event("pageshow"));
+  await until(() => read()?.history.length === 2);
+  assert.equal(read().history[0].added, 0);
+  await click("Profile");
+  await click("Delete all local app data");
+  assert.equal(read(), null);
+});
+test("Autopilot still runs temporarily with blocked file storage", async (t) => {
+  const { click, until, all, button } = await setup(t, { blocked: true });
+  await click("Agents");
+  await click("Start Autopilot");
+  await until(() => button("View latest review"));
+  assert.match(all(".auto-panel")[0].textContent!, /Temporary schedule/);
+  await click("Pause Autopilot");
+  assert.ok(button("Resume Autopilot"));
+});
