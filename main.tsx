@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Search,
+  Network,
   Bookmark,
   Globe,
   Mic,
@@ -59,6 +60,8 @@ import {
   local,
   stages,
 } from "./ui.tsx";
+import { TeamView } from "./TeamView.tsx";
+import { browserStore, clearAgents } from "./agentMemory.ts";
 import { Notices } from "./notices.tsx";
 const storage = "sourcetrail-6";
 function read() {
@@ -128,6 +131,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
   const [memory, mem] = useState(false),
     [msg, say] = useState(""),
     timer = useRef<number>(0);
+  const [agentGoal, setAgentGoal] = useState("");
   const [tab, show] = useState("discover"),
     [modal, pop] = useState("");
   const [q, query] = useState(""),
@@ -166,6 +170,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     ["notices", t("Check notices", "सूचना जाँच", "ಸೂಚನೆ"), FileSearch],
     ["saved", t("Saved", "सहेजे", "ಉಳಿಸಿದವು"), Bookmark],
     ["updates", t("Updates", "अपडेट", "ನವೀಕರಣ"), Bell],
+    ["agents", t("Agents", "एजेंट", "ಏಜೆಂಟ್"), Network],
   ] as const;
   const cats = ["", "Internship", "Scholarship", "Early career", "Program"];
   const notify = (text: string) => {
@@ -214,6 +219,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
   };
   const changeTab = (key: string) => {
     microphone.current?.abort();
+    if (key === "agents") setAgentGoal(draft.trim() || q);
     show(key);
     pop("");
     reset();
@@ -472,7 +478,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     if (
       !confirm(
         t(
-          "Erase this browser’s profile, saved items, searches and changes?",
+          "Erase this browser’s profile, agent memory, saved items, searches and changes?",
           "इस ब्राउज़र का डेटा हटाएँ?",
           "ಈ ಬ್ರೌಸರ್‌ನ ಡೇಟಾ ಅಳಿಸಲೇ?",
         ),
@@ -492,6 +498,8 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     try {
       localStorage.removeItem(storage);
     } catch {}
+    if (!clearAgents(browserStore()))
+      notify("Agent storage unavailable. Check your browser settings.");
     setS(blank());
     language("en");
     changeTab("discover");
@@ -631,6 +639,13 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
               </p>
               {searchForm}
               <div className="quick">
+                <button
+                  className="team-launch"
+                  onClick={() => changeTab("agents")}
+                >
+                  <Network />
+                  {t("Agent team", "एजेंट टीम", "ಏಜೆಂಟ್ ತಂಡ")}
+                </button>
                 <span>{t("Try", "आज़माएँ", "ಹುಡುಕಿ")}</span>
                 {["AI internships", "India", "Scholarships", "Remote"].map(
                   (phrase, i) => (
@@ -668,7 +683,16 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
             )}
           </p>
         )}
-        {tab === "notices" ? (
+        {tab === "agents" ? (
+          <TeamView
+            initial={agentGoal}
+            rows={list}
+            profile={s.profile}
+            saved={marked}
+            open={pop}
+            toggle={toggle}
+          />
+        ) : tab === "notices" ? (
           <Notices />
         ) : tab === "updates" ? (
           <div className="wrap lower">
@@ -1099,7 +1123,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
       </main>
       <footer className="wrap split">
         <small>
-          SourceTrail AI · v6.0 ·{" "}
+          SourceTrail AI · v7.0 ·{" "}
           {local ? "Desktop" : portable ? "Offline" : "Web"}
         </small>
         <button className="text" onClick={() => pop("pilot")}>
@@ -1343,7 +1367,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
             disabled={!rating || !elapsed}
             onClick={() =>
               download("SourceTrail-feedback.json", {
-                version: 6,
+                version: 7,
                 tasks: +rating,
                 feedback,
                 lang,
