@@ -66,7 +66,7 @@ const render = (mode) =>
   html.replace("__ST_RUNTIME__", mode).replace("__ST_TOKEN__", "");
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/index.html", html);
-writeFileSync("dist/SourceTrail-Mobile-v6.html", render("offline"));
+writeFileSync("dist/SourceTrail-Mobile-v7.html", render("offline"));
 await build({
   entryPoints: ["worker.ts"],
   bundle: true,
@@ -83,3 +83,11 @@ console.log(
   gzipSync(read("dist/worker.js")).length,
   "bytes.",
 );
+await build({
+  entryPoints: ["watch-goal.ts"],
+  platform: "node",
+  target: "node24",
+  bundle: true,
+  format: "cjs",
+  outfile: "dist/autopilot.cjs",
+});

@@ -41,7 +41,11 @@ export const today = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
-export async function api(path: string, query?: string) {
+export async function api(
+  path: string,
+  query?: string | object,
+  stop?: AbortSignal,
+) {
   const token =
     document.querySelector('meta[name="st-token"]')?.getAttribute("content") ||
     "";
@@ -51,9 +55,13 @@ export async function api(path: string, query?: string) {
       "X-SourceTrail": token,
       ...(query ? { "Content-Type": "application/json" } : {}),
     },
-    body: query ? JSON.stringify({ query }) : undefined,
+    body: query
+      ? JSON.stringify(typeof query === "string" ? { query } : query)
+      : undefined,
     redirect: "error",
-    signal: AbortSignal.timeout(query ? 35000 : 29000),
+    signal: stop
+      ? AbortSignal.any([stop, AbortSignal.timeout(query ? 12000 : 16000)])
+      : AbortSignal.timeout(query ? 35000 : 29000),
   });
   if (!res.ok) throw Error("Unavailable");
   return res.json();

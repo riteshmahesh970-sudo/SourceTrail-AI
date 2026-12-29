@@ -1,13 +1,14 @@
 {
   "name": "sourcetrail-ai",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --experimental-test-coverage --test-coverage-include=agent*.ts --test-coverage-include=autopilot.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/*.test.ts",
     "dev": "npm run build && python server.py",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "coverage:agents": "node --import tsx --test --experimental-test-coverage --test-coverage-include=agent*.ts --test-coverage-include=autopilot.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/agents.test.ts tests/autopilot.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",

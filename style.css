@@ -1511,3 +1511,444 @@ summary {
   border-radius: 10px;
   margin: 8px 0;
 }
+/* The team uses the same tokens and navigation as Discover. */
+.quick .team-launch {
+  background: #163636e8;
+  border-color: #7cd4ba97;
+  color: #b1f4e3;
+  font-weight: 650;
+}
+.team-launch svg {
+  width: 16px;
+}
+.agent-head {
+  padding: clamp(20px, 4vw, 52px);
+  border-radius: 24px;
+  border: 1px solid #315053;
+  background:
+    radial-gradient(ellipse at top right, #205659aa, transparent 70%),
+    linear-gradient(120deg, #101e26, #0c2028);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.agent-head:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 55%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black);
+  background: repeating-radial-gradient(
+    circle at 90% 45%,
+    transparent 0 35px,
+    #91efce21 36px 37px
+  );
+}
+.eyebrow {
+  font-weight: 610;
+  color: var(--mint);
+  margin-bottom: 14px;
+}
+.agent-head h1 {
+  letter-spacing: -0.055em;
+}
+.goal-form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  max-width: 760px;
+}
+.goal-form input[type="search"] {
+  background: #eef5f5;
+  color: #10242a;
+  color-scheme: light;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 13px;
+  font-size: 1rem;
+}
+.goal-form button {
+  flex: none;
+}
+.agent-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin: 21px 0 8px;
+}
+.agent-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #e6eff1;
+  font-size: 0.91rem;
+}
+.agent-settings input {
+  margin: 0;
+}
+.agent-map {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  margin: 26px 0 15px;
+}
+.agent-node {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  position: relative;
+  gap: 2px;
+  font-size: 0.97rem;
+  font-weight: 600;
+}
+.agent-node small {
+  font-weight: 400;
+}
+.agent-node > div {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  background: #102129;
+  border: 1px solid #2e4e56;
+  color: #b7cfda;
+  margin-bottom: 7px;
+}
+.agent-node .lucide {
+  width: 22px;
+  height: 22px;
+}
+.agent-node:not(:last-child):after {
+  position: absolute;
+  content: "";
+  left: calc(50% + 35px);
+  top: 24px;
+  width: calc(100% - 70px);
+  height: 1px;
+  background: #355058;
+}
+.agent-node.visited > div {
+  background: #13332f;
+  color: var(--mint);
+  border-color: #518879;
+}
+.agent-node.working > div {
+  border-color: var(--peach);
+  color: var(--peach);
+  background: #422f21;
+  box-shadow: 0 0 25px #ffbf7844;
+}
+.agent-status:not(:empty) {
+  text-align: center;
+  color: var(--mint);
+  margin-top: 22px;
+}
+.team-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(315px, 1fr);
+  gap: clamp(20px, 3vw, 54px);
+  margin: 32px 0 60px;
+  border-top: 1px solid var(--line);
+  padding-top: 30px;
+}
+.team-columns > *,
+.memory-row > div {
+  min-width: 0;
+}
+.roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 25px;
+  margin-top: 22px;
+}
+.roster > div {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.roster svg,
+.agent-log h3 svg,
+.agent-memory summary svg {
+  color: var(--peach);
+  margin-right: 10px;
+}
+.roster small,
+.agent-log small {
+  margin-top: 5px;
+  font-size: 0.89rem;
+}
+.agent-log,
+.agent-memory,
+.agent-result {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+.agent-log p {
+  font-size: 0.94rem;
+  margin-bottom: 0;
+}
+.agent-log ol {
+  margin: 15px 0 0;
+  list-style: none;
+  padding: 0 0 0 10px;
+  max-height: 570px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.agent-log li {
+  border-left: 1px solid #335d5b;
+  padding: 0 8px 20px 18px;
+  position: relative;
+}
+.agent-log li:before {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  left: -5px;
+  top: 7px;
+  background: var(--mint);
+  box-shadow: 0 0 0 4px #13362f;
+}
+.agent-log li strong {
+  font-size: 0.95rem;
+}
+.agent-log li strong span {
+  font-weight: 400;
+  color: var(--sub);
+}
+.agent-log summary,
+.agent-result summary {
+  font-size: 0.89rem;
+  color: var(--mint);
+  margin-top: 8px;
+}
+.agent-memory summary {
+  font-size: 1rem;
+  font-weight: 640;
+}
+.memory-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.agent-result {
+  margin-top: 15px;
+}
+.agent-result h3 button {
+  text-align: left;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.agent-result p {
+  margin-bottom: 9px;
+}
+.agent-result .actions {
+  justify-content: space-between;
+}
+.held-heading {
+  margin-top: 26px;
+}
+.vote {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.vote button {
+  padding: 9px 12px;
+  border-radius: 20px;
+  background: #152c34;
+  border: 1px solid #28424b;
+  font-size: 0.87rem;
+  color: #d8e2e7;
+}
+.vote button[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  nav {
+    gap: 12px;
+  }
+  nav button {
+    gap: 6px;
+  }
+  .top {
+    width: 94%;
+  }
+  .profile span {
+    display: none;
+  }
+  .profile {
+    padding: 10px;
+  }
+  .brand {
+    font-size: 1.16rem;
+  }
+}
+@media (max-width: 800px) {
+  .team-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agent-node {
+    font-size: 0.89rem;
+  }
+}
+@media (max-width: 610px) {
+  .agent-map {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 15px;
+  }
+  .agent-node:nth-child(3):after {
+    display: none;
+  }
+  .goal-form {
+    flex-wrap: wrap;
+  }
+  .goal-form input[type="search"] {
+    flex-basis: 100%;
+  }
+  .goal-form button {
+    width: 100%;
+    min-height: 46px;
+  }
+  .agent-head {
+    padding: 17px;
+  }
+  .agent-settings label {
+    width: 100%;
+  }
+  .agent-view {
+    width: 92%;
+  }
+  .agent-head .quick {
+    margin-top: 10px;
+  }
+  .agent-log,
+  .agent-result,
+  .agent-memory {
+    padding: 15px;
+  }
+  .team-columns {
+    margin-top: 18px;
+    padding-top: 20px;
+  }
+  .team-columns h2 {
+    font-size: 1.42rem;
+  }
+  .roster {
+    column-gap: 14px;
+  }
+  nav button {
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+  }
+  nav button sup {
+    right: 3px;
+    top: 2px;
+  }
+}
+@media (max-width: 365px) {
+  .roster {
+    grid-template-columns: 1fr;
+  }
+  .agent-node {
+    font-size: 0.83rem;
+  }
+  nav button {
+    font-size: 0.75rem;
+    gap: 4px;
+    padding: 2px;
+  }
+  nav {
+    height: calc(78px + env(safe-area-inset-bottom));
+  }
+  body {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+.auto-panel {
+  margin: 16px 0;
+  border: 1px solid #31474f;
+  border-radius: 20px;
+  padding: 20px clamp(16px, 3vw, 36px);
+  background: linear-gradient(125deg, #11242c, #101b24);
+  overflow-wrap: anywhere;
+}
+.auto-panel .row svg {
+  color: var(--mint);
+  width: 19px;
+}
+.auto-panel p {
+  margin: 9px 0;
+  line-height: 1.5;
+  color: #d7e5e9;
+}
+.auto-panel small {
+  display: block;
+  max-width: 76ch;
+  line-height: 1.55;
+  margin-top: 5px;
+}
+.auto-badge {
+  color: var(--mint);
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #17383b;
+}
+.auto-actions,
+.auto-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 12px 0;
+}
+.auto-actions select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+.auto-actions button {
+  margin: 0;
+  min-height: 42px;
+}
+.auto-option {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.auto-option input {
+  margin: 0;
+  flex: none;
+}
+.auto-latest {
+  border-top: 1px solid #30424e;
+  padding-top: 15px;
+  margin-top: 10px;
+}
+.auto-latest details,
+.auto-latest button {
+  margin-top: 10px;
+}
+@media (max-width: 500px) {
+  .auto-actions select,
+  .auto-actions .secondary {
+    width: 100%;
+  }
+}

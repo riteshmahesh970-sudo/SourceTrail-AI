@@ -14,12 +14,14 @@ os.environ["LANGCHAIN_TRACING_V2"] = "false"
 import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field, ConfigDict
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from pipeline import ROOT, BOARDS, research
-from feeds import Cache, Monitor, GUIDES, inspect_program, iso
+
+from agent_policy import Observation, build_policy
+from feeds import GUIDES, Cache, Monitor, inspect_program, iso
+from pipeline import BOARDS, ROOT, research
 
 
 class Query(BaseModel):
@@ -29,6 +31,7 @@ class Query(BaseModel):
 
 def application(db, watch=0, model="", transport=None):
     cache = Cache(db)
+    agent_policy = build_policy(model) if model else None
     token = secrets.token_urlsafe(24)
     slots = asyncio.Semaphore(2)
 
@@ -47,7 +50,7 @@ def application(db, watch=0, model="", transport=None):
 
     app = FastAPI(
         title="SourceTrail AI",
-        version="6.0.0",
+        version="7.0.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -141,6 +144,22 @@ def application(db, watch=0, model="", transport=None):
         async with slots:
             return await run_in_threadpool(research, request.query, cache.all(), model)
 
+    @app.get("/api/agents/options")
+    def agent_options():
+        return {"configured": agent_policy is not None}
+
+    @app.post("/api/agents/plan")
+    async def choose_action(request: Observation):
+        if agent_policy is None:
+            raise HTTPException(503, "No local model configured")
+        async with slots:
+            decision = await run_in_threadpool(
+                agent_policy.invoke, {"observation": request}, {"recursion_limit": 5}
+            )
+        if not decision.get("action"):
+            raise HTTPException(503, "Use local rules")
+        return {"action": decision["action"]}
+
     return app
 
 
@@ -157,7 +176,9 @@ if __name__ == "__main__":
         help="0 disables background fetching, minimum 15",
     )
     arg.add_argument(
-        "--ollama", default="", help="Optional installed model for local ranking"
+        "--ollama",
+        default="",
+        help="Optional local Ollama model for ranking and agent decisions",
     )
     arg.add_argument("--no-browser", action="store_true")
     args = arg.parse_args()
