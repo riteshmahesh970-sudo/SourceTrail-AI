@@ -83,3 +83,11 @@ console.log(
   gzipSync(read("dist/worker.js")).length,
   "bytes.",
 );
+await build({
+  entryPoints: ["watch-goal.ts"],
+  platform: "node",
+  target: "node24",
+  bundle: true,
+  format: "cjs",
+  outfile: "dist/autopilot.cjs",
+});

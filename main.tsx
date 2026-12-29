@@ -60,6 +60,7 @@ import {
   local,
   stages,
 } from "./ui.tsx";
+import { useAutopilot } from "./AutopilotView.tsx";
 import { TeamView } from "./TeamView.tsx";
 import { browserStore, clearAgents } from "./agentMemory.ts";
 import { Notices } from "./notices.tsx";
@@ -178,6 +179,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => say(""), 4300);
   };
+  const pilot = useAutopilot(s, setS, notify, busy);
   const allSaved = marked.map((id) => byId(id)!);
   const catalog = saved ? allSaved : list;
   const searchable = useMemo(() => rank(catalog, q), [catalog, q]);
@@ -478,7 +480,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     if (
       !confirm(
         t(
-          "Erase this browser’s profile, agent memory, saved items, searches and changes?",
+          "Erase this browser’s profile, Autopilot schedule, agent memory, saved items, searches and changes?",
           "इस ब्राउज़र का डेटा हटाएँ?",
           "ಈ ಬ್ರೌಸರ್‌ನ ಡೇಟಾ ಅಳಿಸಲೇ?",
         ),
@@ -498,7 +500,8 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     try {
       localStorage.removeItem(storage);
     } catch {}
-    if (!clearAgents(browserStore()))
+    const planRemoved = pilot.remove();
+    if (!clearAgents(browserStore()) || !planRemoved)
       notify("Agent storage unavailable. Check your browser settings.");
     setS(blank());
     language("en");
@@ -685,6 +688,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
         )}
         {tab === "agents" ? (
           <TeamView
+            pilot={pilot}
             initial={agentGoal}
             rows={list}
             profile={s.profile}

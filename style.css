@@ -1879,3 +1879,76 @@ summary {
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
+
+.auto-panel {
+  margin: 16px 0;
+  border: 1px solid #31474f;
+  border-radius: 20px;
+  padding: 20px clamp(16px, 3vw, 36px);
+  background: linear-gradient(125deg, #11242c, #101b24);
+  overflow-wrap: anywhere;
+}
+.auto-panel .row svg {
+  color: var(--mint);
+  width: 19px;
+}
+.auto-panel p {
+  margin: 9px 0;
+  line-height: 1.5;
+  color: #d7e5e9;
+}
+.auto-panel small {
+  display: block;
+  max-width: 76ch;
+  line-height: 1.55;
+  margin-top: 5px;
+}
+.auto-badge {
+  color: var(--mint);
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #17383b;
+}
+.auto-actions,
+.auto-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 12px 0;
+}
+.auto-actions select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+.auto-actions button {
+  margin: 0;
+  min-height: 42px;
+}
+.auto-option {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.auto-option input {
+  margin: 0;
+  flex: none;
+}
+.auto-latest {
+  border-top: 1px solid #30424e;
+  padding-top: 15px;
+  margin-top: 10px;
+}
+.auto-latest details,
+.auto-latest button {
+  margin-top: 10px;
+}
+@media (max-width: 500px) {
+  .auto-actions select,
+  .auto-actions .secondary {
+    width: 100%;
+  }
+}

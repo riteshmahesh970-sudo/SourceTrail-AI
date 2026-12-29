@@ -1,3 +1,4 @@
+import { AutopilotView, type Pilot } from "./AutopilotView.tsx";
 import { useState, useRef, useEffect } from "react";
 import {
   Network,
@@ -83,6 +84,7 @@ const warnings: Record<string, string> = {
   instructions: "Embedded instructions",
 };
 type Props = {
+  pilot: Pilot;
   initial: string;
   rows: Entry[];
   profile: Profile;
@@ -121,6 +123,7 @@ function AgentMap({ events }: { events: Handoff[] }) {
 }
 
 export function TeamView({
+  pilot,
   initial,
   rows,
   profile,
@@ -154,12 +157,14 @@ export function TeamView({
       c.abort();
       active.current?.abort();
       active.current = null;
+      pilot.manual.current = false;
     };
   }, []);
   useEffect(() => {
     if (!report && !active.current) return;
     active.current?.abort();
     active.current = null;
+    pilot.manual.current = false;
     setRunning(false);
     finish(undefined);
     setEvents([]);
@@ -168,12 +173,14 @@ export function TeamView({
   const stop = () => {
     active.current?.abort();
     active.current = null;
+    pilot.manual.current = false;
     setRunning(false);
     announce("Review stopped. No agent memory was written.");
     setEvents([]);
   };
   async function run() {
-    if (active.current) return;
+    if (active.current || pilot.status) return;
+    pilot.manual.current = true;
     setRunning(true);
     fail("");
     announce("");
@@ -227,6 +234,7 @@ export function TeamView({
       clearTimeout(budget);
       if (active.current === controller) {
         active.current = null;
+        pilot.manual.current = false;
         setRunning(false);
       }
     }
@@ -366,7 +374,11 @@ export function TeamView({
               {t("Stop", "रोकें", "ನಿಲ್ಲಿಸಿ")}
             </button>
           ) : (
-            <button key="run" className="primary" disabled={!query.trim()}>
+            <button
+              key="run"
+              className="primary"
+              disabled={!query.trim() || !!pilot.status}
+            >
               <Sparkles />
               {t("Run team", "टीम चलाएँ", "ತಂಡ ನಡೆಸಿ")}
             </button>
@@ -430,10 +442,23 @@ export function TeamView({
         <small>
           {remember
             ? "Saves decisions, ratings and source history on this device. Clear any agent below."
-            : "Agent memory is off. Runs ignore previous agent history and save no new entries."}{" "}
+            : "Memory is off for manual reviews. They ignore previous history and save no new entries."}{" "}
           {portable ? "Offline index · " + collected : ""}
         </small>
       </div>
+      <AutopilotView
+        pilot={pilot}
+        rows={rows}
+        disabled={running}
+        settings={{ query, remember, explore, live, model }}
+        show={(result) => {
+          fail("");
+          announce("Showing the last Autopilot review.");
+          edit(result.goal);
+          finish(result);
+          setEvents(result.log);
+        }}
+      />
       <AgentMap events={events} />
       {error && (
         <p className="warn" role="alert">
@@ -565,8 +590,9 @@ export function TeamView({
               {t("Manage memory", "मेमोरी प्रबंधित करें", "ನೆನಪು ನಿರ್ವಹಿಸಿ")}
             </summary>
             <p>
-              Memory is optional and unencrypted. Turning it off pauses access.
-              Clearing an agent leaves the others intact.
+              Memory is optional and unencrypted. A saved Autopilot schedule has
+              its own memory setting. Pause or delete it to stop automatic
+              writes. Clearing an agent leaves the others intact.
             </p>
             {roles.map((r) => (
               <div className="memory-row" key={r}>
@@ -579,7 +605,7 @@ export function TeamView({
                 </div>
                 <button
                   className="icon"
-                  disabled={running}
+                  disabled={running || !!pilot.status}
                   aria-label={"Clear " + r + " memory"}
                   onClick={() => erase(r)}
                 >
@@ -589,7 +615,7 @@ export function TeamView({
             ))}
             <button
               className="text danger"
-              disabled={running}
+              disabled={running || !!pilot.status}
               onClick={() => erase()}
             >
               Clear all agent memory
