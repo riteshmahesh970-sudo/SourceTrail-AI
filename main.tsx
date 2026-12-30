@@ -20,6 +20,7 @@ import {
   Plus,
   MessageSquare,
   CalendarDays,
+  CalendarRange,
   Sparkles,
   LoaderCircle,
 } from "lucide-react";
@@ -61,6 +62,7 @@ import {
   stages,
 } from "./ui.tsx";
 import { useAutopilot } from "./AutopilotView.tsx";
+import { DailyDesk } from "./DailyDesk.tsx";
 import { TeamView } from "./TeamView.tsx";
 import { browserStore, clearAgents } from "./agentMemory.ts";
 import { Notices } from "./notices.tsx";
@@ -132,6 +134,17 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
   const [memory, mem] = useState(false),
     [msg, say] = useState(""),
     timer = useRef<number>(0);
+  const [daily, switchSpace] = useState(
+    () => location.hash !== "#opportunities",
+  );
+  useEffect(() => {
+    const changed = () => {
+      switchSpace(location.hash !== "#opportunities");
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
   const [agentGoal, setAgentGoal] = useState("");
   const [tab, show] = useState("discover"),
     [modal, pop] = useState("");
@@ -231,7 +244,13 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     limit(9);
   }, [kind, q, region, condition, sort, tab]);
   useEffect(() => {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = daily ? "en" : lang;
+    document.title = daily
+      ? "SourceTrail V9 · Personal assistant"
+      : "SourceTrail AI · Opportunities & notice review";
+    if (daily) microphone.current?.abort();
+  }, [daily, lang]);
+  useEffect(() => {
     try {
       localStorage.setItem(storage, JSON.stringify({ lang, shelf: s }));
       mem(false);
@@ -480,7 +499,7 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
     if (
       !confirm(
         t(
-          "Erase this browser’s profile, Autopilot schedule, agent memory, saved items, searches and changes?",
+          "Clear this browser’s Opportunities data including the profile, Autopilot schedule and agent memory? Your Daily planner is separate.",
           "इस ब्राउज़र का डेटा हटाएँ?",
           "ಈ ಬ್ರೌಸರ್‌ನ ಡೇಟಾ ಅಳಿಸಲೇ?",
         ),
@@ -582,6 +601,17 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
       <button className="primary">{t("Search", "खोजें", "ಹುಡುಕಿ")}</button>
     </form>
   );
+  if (daily)
+    return (
+      <Locale.Provider value="en">
+        <DailyDesk
+          brand={<MarkIcon />}
+          openOpportunities={() => {
+            location.hash = "opportunities";
+          }}
+        />
+      </Locale.Provider>
+    );
   return (
     <Announcement.Provider value={msg}>
       <header className={discovery ? "summit" : ""}>
@@ -611,6 +641,16 @@ function App({ lang, language }: { lang: Lang; language: (v: Lang) => void }) {
             ))}
           </nav>
           <div className="row tools">
+            <button
+              className="open-dd"
+              aria-label="Daily planner"
+              onClick={() => {
+                location.hash = "daily";
+              }}
+            >
+              <CalendarRange />
+              <span>Daily</span>
+            </button>
             <label className="language">
               <Globe />
               <select

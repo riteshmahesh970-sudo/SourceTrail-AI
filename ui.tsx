@@ -1,3 +1,4 @@
+import { saveBytes, isAndroid } from "./mobile.ts";
 import React, { useContext, useState, useRef, useEffect } from "react";
 import {
   Bookmark,
@@ -36,7 +37,8 @@ export const runtime = document
   .querySelector('meta[name="st-runtime"]')
   ?.getAttribute("content");
 export const local = runtime === "desktop";
-export const portable = location.protocol === "file:" || runtime === "offline";
+export const portable =
+  location.protocol === "file:" || runtime === "offline" || isAndroid();
 export const today = () =>
   new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
     .toISOString()
@@ -45,6 +47,7 @@ export async function api(
   path: string,
   query?: string | object,
   stop?: AbortSignal,
+  timeout?: number,
 ) {
   const token =
     document.querySelector('meta[name="st-token"]')?.getAttribute("content") ||
@@ -61,7 +64,7 @@ export async function api(
     redirect: "error",
     signal: stop
       ? AbortSignal.any([stop, AbortSignal.timeout(query ? 12000 : 16000)])
-      : AbortSignal.timeout(query ? 35000 : 29000),
+      : AbortSignal.timeout(timeout ?? (query ? 35000 : 29000)),
   });
   if (!res.ok) throw Error("Unavailable");
   return res.json();
@@ -71,6 +74,16 @@ export function download(
   content: any,
   format = "application/json",
 ) {
+  if (isAndroid())
+    return saveBytes(
+      name,
+      new TextEncoder().encode(
+        typeof content === "string"
+          ? content
+          : JSON.stringify(content, null, 2),
+      ),
+      format,
+    );
   const link = document.createElement("a");
   const url = URL.createObjectURL(
     new Blob(

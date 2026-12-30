@@ -1,6 +1,6 @@
 {
-  "name": "sourcetrail-ai",
-  "version": "7.0.0",
+  "name": "sourcetrail-v9",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,12 +8,17 @@
     "test": "node --import tsx --test --experimental-test-coverage --test-coverage-include=agent*.ts --test-coverage-include=autopilot.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/*.test.ts",
     "dev": "npm run build && python server.py",
     "pretest": "npm run build",
-    "coverage:agents": "node --import tsx --test --experimental-test-coverage --test-coverage-include=agent*.ts --test-coverage-include=autopilot.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/agents.test.ts tests/autopilot.test.ts"
+    "coverage:agents": "node --import tsx --test --experimental-test-coverage --test-coverage-include=agent*.ts --test-coverage-include=autopilot.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/agents.test.ts tests/autopilot.test.ts",
+    "test:daily": "node --import tsx --test --experimental-test-coverage --test-coverage-include=dayPlan.ts --test-coverage-include=dayIntent.ts --test-coverage-include=dayAnswers.ts --test-coverage-lines=90 --test-coverage-branches=85 tests/day.test.ts",
+    "test:model": "node --import tsx ci/model-smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",
     "@fontsource-variable/manrope": "6.0.0",
+    "@noble/hashes": "2.0.1",
     "@types/three": "0.188.0",
+    "@wllama/wllama": "2.4.0",
+    "fflate": "0.8.4",
     "lucide-react": "1.96.0",
     "pdfjs-dist": "5.4.624",
     "react": "19.3.1",

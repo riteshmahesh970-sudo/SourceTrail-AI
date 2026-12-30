@@ -41,7 +41,7 @@ export type Handoff = {
   message: string;
   ids: string[];
   action?: string;
-  policy?: "local" | "ollama" | "fallback";
+  policy?: "local" | "ollama" | "device" | "fallback";
 };
 export type Candidate = {
   row: Entry;
@@ -73,6 +73,7 @@ export type Goal = {
   explore?: boolean;
   probe?: Probe;
   planner?: Planner;
+  plannerKind?: "device" | "ollama";
   signal?: AbortSignal;
   onMessage?: (m: Handoff) => void | Promise<void>;
 };
@@ -86,12 +87,19 @@ type Mail =
   | { to: "Critic"; batch: Batch };
 type Reply = { mail: Mail; text: string; ids: string[] };
 type RoleMail<R extends Role> = Extract<Mail, { to: R }>;
-type Choice = { action: string; policy: "local" | "ollama" | "fallback" };
+type Choice = {
+  action: string;
+  policy: "local" | "ollama" | "device" | "fallback";
+};
 type Agent<R extends Role> = {
   receive: (m: RoleMail<R>) => Promise<Reply | null>;
 };
 
-function planWith(model: Planner | undefined, signal: AbortSignal) {
+function planWith(
+  model: Planner | undefined,
+  signal: AbortSignal,
+  kind: "device" | "ollama" = "ollama",
+) {
   let unavailable = false,
     calls = 0;
   return {
@@ -114,7 +122,7 @@ function planWith(model: Planner | undefined, signal: AbortSignal) {
         signal.throwIfAborted();
         if (!(actions[role] as readonly string[]).includes(answer))
           throw Error("Unknown action");
-        return { action: answer, policy: "ollama" };
+        return { action: answer, policy: kind };
       } catch {
         signal.throwIfAborted();
         unavailable = true;
@@ -160,7 +168,7 @@ export async function runTeam(input: Goal): Promise<Report> {
   const memory = session(input.remember ? input.memory : undefined);
   const model = fit(input.rows),
     reader = sourceTool(input.probe, signal),
-    planner = planWith(input.planner, signal);
+    planner = planWith(input.planner, signal, input.plannerKind);
   const log: Handoff[] = [];
   let current: Choice | undefined;
   async function choose<R extends Role>(

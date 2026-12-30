@@ -11,3 +11,12 @@ personal/
 .pytest_cache/
 
 .ruff_cache/
+
+# Android signing materials
+*.keystore
+*.p12
+*.jks
+*.idsig
+
+# Local model files
+*.gguf

@@ -1,7 +1,8 @@
+import { checkout, CheckoutError, type Journal } from "./checkout.ts";
 import { getFeed, guides, sources } from "./catalog.ts";
 declare const SITE_HTML: string;
 const policy =
-  "default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'";
 const headers = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
@@ -70,9 +71,73 @@ export async function monitor(id: string) {
   }
   return parts.join("-");
 }
+export async function checkoutRoute(request: Request, env: any) {
+  const u = new URL(request.url),
+    action = u.pathname.split("/").at(-1)!;
+  if (
+    request.method !== "POST" ||
+    request.headers.get("Origin") !== u.origin ||
+    request.headers.get("X-SourceTrail-Checkout") !== "1" ||
+    !request.headers.get("Content-Type")?.startsWith("application/json")
+  )
+    return json({ error: "Open the app directly." }, 403);
+  const owner = request.headers.get("oai-authenticated-user-id");
+  if (
+    !owner ||
+    !env?.DB ||
+    !env.ST_CHECKOUT_OWNER ||
+    owner !== env.ST_CHECKOUT_OWNER
+  ) {
+    if (action === "options")
+      return json({ flight: null, payout: null, accounts: [] });
+    return json({ error: "The owner has not enabled these services." }, 403);
+  }
+  const len = Number(request.headers.get("Content-Length"));
+  if (
+    !Number.isSafeInteger(len) ||
+    len <= 0 ||
+    len > 4096 ||
+    request.headers.get("content-encoding")
+  )
+    return json({ error: "Invalid size." }, 413);
+  const db: Journal = {
+    async get(sql, ...params) {
+      return env.DB.prepare(sql)
+        .bind(...params)
+        .first();
+    },
+    async run(sql, ...params) {
+      return (
+        await env.DB.prepare(sql)
+          .bind(...params)
+          .run()
+      ).meta.changes;
+    },
+    async all(sql, ...params) {
+      return (
+        await env.DB.prepare(sql)
+          .bind(...params)
+          .all()
+      ).results;
+    },
+  };
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    return json(await checkout(db, env, owner, action, body));
+  } catch (e) {
+    return e instanceof CheckoutError
+      ? json({ error: e.message }, e.status)
+      : json(
+          { error: "Provider unavailable. Check activity before retrying." },
+          502,
+        );
+  }
+}
 export default {
-  async fetch(request: Request) {
+  async fetch(request: Request, env?: unknown) {
     const u = new URL(request.url);
+    if (u.pathname.startsWith("/api/checkout/"))
+      return checkoutRoute(request, env);
     if (request.method !== "GET")
       return json({ error: "Unsupported method" }, 405);
     if (u.pathname === "/" || u.pathname === "/index.html")
