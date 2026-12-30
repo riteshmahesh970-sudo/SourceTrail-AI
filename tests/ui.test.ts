@@ -1,84 +1,6 @@
-import test, { type TestContext } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { JSDOM, VirtualConsole } from "jsdom";
-import { setTimeout as delay } from "node:timers/promises";
-const file = readFileSync("dist/SourceTrail-Mobile-v7.html", "utf8");
-
-async function setup(
-  t: TestContext,
-  options: { blocked?: boolean; cache?: string; desktop?: typeof fetch } = {},
-) {
-  const failures: string[] = [];
-  const log = new VirtualConsole();
-  log
-    .on("jsdomError", (e) => failures.push(e.message))
-    .on("error", (e) => failures.push(String(e)));
-  const documentHTML = options.desktop
-    ? readFileSync("dist/index.html", "utf8")
-        .replace("__ST_RUNTIME__", "desktop")
-        .replace("__ST_TOKEN__", "ui-test")
-    : file;
-  const dom = new JSDOM(documentHTML, {
-    url: options.blocked
-      ? "file:///SourceTrail-Mobile-v7.html"
-      : "https://offline.test/",
-    pretendToBeVisual: true,
-    runScripts: "dangerously",
-    virtualConsole: log,
-    beforeParse(w) {
-      w.scrollTo = () => {};
-      w.HTMLElement.prototype.scrollIntoView = () => {};
-      w.HTMLDialogElement.prototype.showModal = function () {
-        this.open = true;
-      };
-      w.HTMLDialogElement.prototype.close = function () {
-        this.open = false;
-      };
-      w.confirm = () => true;
-      if (options.desktop) {
-        w.AbortSignal = AbortSignal;
-        w.AbortController = AbortController;
-      }
-      w.fetch =
-        options.desktop ??
-        (async () => {
-          failures.push("Unexpected outbound request");
-          throw Error("offline");
-        });
-      w.TextEncoder = TextEncoder;
-      w.TextDecoder = TextDecoder;
-      if (options.cache) w.localStorage.setItem("sourcetrail-6", options.cache);
-    },
-  });
-  const w = dom.window,
-    d = w.document;
-  t.after(() => {
-    w.close();
-    assert.deepEqual(failures, []);
-  });
-  async function until(fn: () => unknown) {
-    for (let n = 0; n < 100; n++) {
-      if (fn()) return;
-      await delay(10);
-    }
-    assert.fail("Expected UI state absent. " + failures.join(" "));
-  }
-  await until(() => d.querySelector("article"));
-  const all = (q: string) => Array.from(d.querySelectorAll<HTMLElement>(q));
-  const button = (name: string) =>
-    all("button").find(
-      (b) =>
-        b.textContent?.trim() === name || b.getAttribute("aria-label") === name,
-    );
-  async function click(action: string | HTMLElement) {
-    const b = typeof action === "string" ? button(action) : action;
-    assert.ok(b, "Missing control " + action);
-    b.click();
-    await delay(25);
-  }
-  return { w, d, button, click, all, until };
-}
+import { file, setup } from "./browser.ts";
 
 test("standalone file contains its assets, phone mode and licenses", () => {
   assert.ok(file.includes('name="st-runtime" content="offline"'));
@@ -312,6 +234,10 @@ test("browser Autopilot starts, survives navigation, repeats, pauses and deletes
   await click("Start Autopilot");
   await until(() => state()?.history.length === 1);
   assert.equal(state().history[0].ids.length, 2);
+  await until(() => {
+    const b = button("View latest review");
+    return b && !b.hasAttribute("disabled");
+  });
   await click("View latest review");
   assert.equal(all(".agent-result").length, 2);
   await click("Discover");

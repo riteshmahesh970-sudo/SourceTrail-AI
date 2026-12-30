@@ -203,7 +203,7 @@ test("prebuilt headless runner persists its own state, handles repeat runs and r
     assert.equal(out.status, 0, out.stderr);
     const data = JSON.parse(
       readFileSync(
-        join(home, "SourceTrail", "autopilot", "review.json"),
+        join(home, "SourceTrail-V8", "autopilot", "review.json"),
         "utf8",
       ),
     );
