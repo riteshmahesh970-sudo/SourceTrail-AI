@@ -1,4 +1,5 @@
 import { AutopilotView, type Pilot } from "./AutopilotView.tsx";
+import { getPack, modelChoice, openModel, type Model } from "./models.ts";
 import { useState, useRef, useEffect } from "react";
 import {
   Network,
@@ -19,6 +20,7 @@ import {
 import { type Entry, collected } from "./catalog.ts";
 import { type Profile } from "./matching.ts";
 import {
+  actions,
   type Handoff,
   type Report,
   runTeam,
@@ -139,6 +141,7 @@ export function TeamView({
   const [remember, setRemember] = useState(false),
     [explore, preferNew] = useState(false),
     [live, setLive] = useState(false);
+  const device = getPack(modelChoice());
   const [model, setModel] = useState(false),
     [available, configure] = useState(false);
   const [running, setRunning] = useState(false),
@@ -188,8 +191,18 @@ export function TeamView({
     setEvents([]);
     const controller = new AbortController();
     active.current = controller;
-    const budget = setTimeout(() => controller.abort(), 60000);
+    const onPhone = model && device;
+    let runtime: Model | undefined;
+    const budget = setTimeout(
+      () => controller.abort(),
+      onPhone ? 240000 : 60000,
+    );
     try {
+      if (onPhone) {
+        runtime = await openModel(onPhone.id, controller.signal, announce);
+        controller.signal.throwIfAborted();
+        announce("");
+      }
       const result = await runTeam({
         query,
         rows,
@@ -203,8 +216,36 @@ export function TeamView({
           !portable && live
             ? (path, signal) => api(path, undefined, signal)
             : undefined,
-        planner:
-          local && available && model
+        plannerKind: runtime ? "device" : "ollama",
+        planner: runtime
+          ? async (input) => {
+              const options = actions[input.role];
+              const digit = await runtime!.generate({
+                system:
+                  "Choose the most helpful next action for the " +
+                  input.role +
+                  " agent. Reply 0 for " +
+                  options[0] +
+                  " or 1 for " +
+                  options[1] +
+                  ".",
+                text:
+                  "Candidates " +
+                  input.size +
+                  ", issues " +
+                  input.warnings +
+                  ", past decisions " +
+                  input.history +
+                  ". Default action " +
+                  input.preferred +
+                  ".",
+                choices: 2,
+              });
+              if (digit !== "0" && digit !== "1")
+                throw Error("Invalid choice.");
+              return options[Number(digit)];
+            }
+          : local && available && model
             ? async (input, signal) =>
                 (await api("/api/agents/plan", input, signal)).action
             : undefined,
@@ -228,10 +269,13 @@ export function TeamView({
             ? "Time limit reached. Try without online checks."
             : err instanceof Error && err.message.startsWith("Enter")
               ? err.message
-              : "Review could not finish. Try another query or use the local index.",
+              : onPhone
+                ? "Check your model in Assistant → Models, or turn off model choices and retry."
+                : "Review could not finish. Try another query or use the local index.",
         );
     } finally {
       clearTimeout(budget);
+      await runtime?.close();
       if (active.current === controller) {
         active.current = null;
         pilot.manual.current = false;
@@ -427,7 +471,7 @@ export function TeamView({
               Check up to 3 sources online
             </label>
           )}
-          {available && (
+          {(available || device) && (
             <label>
               <input
                 type="checkbox"
@@ -435,7 +479,7 @@ export function TeamView({
                 checked={model}
                 onChange={(e) => setModel(e.target.checked)}
               />
-              Use local Ollama for tool choices
+              Use {device?.label || "local Ollama"} for tool choices
             </label>
           )}
         </div>
@@ -450,7 +494,7 @@ export function TeamView({
         pilot={pilot}
         rows={rows}
         disabled={running}
-        settings={{ query, remember, explore, live, model }}
+        settings={{ query, remember, explore, live, model: model && !device }}
         show={(result) => {
           fail("");
           announce("Showing the last Autopilot review.");
@@ -497,7 +541,7 @@ export function TeamView({
               </small>
               {report.plannerFallback && (
                 <p className="warn">
-                  Ollama unavailable or invalid. Local policies completed this
+                  Model unavailable or invalid. Local policies completed this
                   review.
                 </p>
               )}
@@ -623,9 +667,11 @@ export function TeamView({
           </details>
           <small>
             Local TF-IDF search and rule checks.{" "}
-            {local
-              ? "Use an installed Ollama model with the desktop flag to enable assisted decisions."
-              : "Model-assisted planning is available on desktop."}{" "}
+            {device
+              ? "Manual reviews can use your selected model. Automatic reviews use local rules."
+              : local
+                ? "Use an installed Ollama model with the desktop flag to enable assisted decisions."
+                : "Choose a model in Assistant → Models for manual team reviews."}{" "}
             Activity details are in English.
           </small>
         </aside>

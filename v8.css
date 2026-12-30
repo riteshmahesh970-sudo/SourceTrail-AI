@@ -1,0 +1,604 @@
+.v-pagehead {
+  padding: 42px 0 60px;
+}
+.v-pagehead h1 {
+  font-size: clamp(2.7rem, 5vw, 4.6rem);
+  letter-spacing: -0.063em;
+  margin: 6px 0 12px;
+  line-height: 1.05;
+}
+.v-pagehead h1 em {
+  color: #ffd094;
+  font:
+    italic 1.07em Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.v-pagehead p {
+  margin: 0;
+  color: #dce8ee;
+  font-size: 1.075rem;
+  max-width: 490px;
+  text-shadow: 0 1px 4px #001822;
+}
+.v-hub,
+.studio {
+  margin-top: -30px;
+  position: relative;
+}
+.v-kicker,
+.v-row,
+.v-line,
+.v-chips,
+.v-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.v-row,
+.v-chips {
+  flex-wrap: wrap;
+}
+.v-row {
+  justify-content: space-between;
+}
+.v-kicker,
+.v-bottom {
+  color: var(--mint);
+  font-size: 0.8rem;
+  letter-spacing: 0.094em;
+  text-transform: uppercase;
+  font-weight: 660;
+}
+.v-bottom {
+  margin: 30px 0 10px;
+  color: var(--sub);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+.v-space {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+  gap: 21px;
+  align-items: start;
+}
+.v-intro {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+.v-card,
+.v-tile {
+  min-width: 0;
+  border: 1px solid #314850;
+  border-radius: 22px;
+  background: #0f1f27;
+  box-shadow: 0 12px 42px #02131c38;
+  padding: clamp(17px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+.v-card h2,
+.v-card h3 {
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  margin: 8px 0 15px;
+}
+.v-card h2 {
+  font-size: clamp(1.42rem, 3vw, 1.97rem);
+}
+.v-card small,
+.v-tile small,
+.v-line small {
+  color: #afc5ce;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  display: block;
+  font-weight: 430;
+  margin: 6px 0;
+}
+.v-brief {
+  background:
+    radial-gradient(ellipse at 95% 0%, #3b5960af, transparent 65%),
+    linear-gradient(110deg, #0d2228, #103136);
+}
+.v-brief h2 {
+  margin-top: 28px;
+  color: #ffdaac;
+}
+.v-brief p {
+  color: #d1e1e4;
+}
+.v-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.v-tile {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-start;
+  font-size: 1.03rem;
+  text-align: left;
+  align-items: flex-start;
+  padding: 21px;
+  background: linear-gradient(135deg, #13262e, #0e1b23);
+  border-color: #233d48;
+  border-radius: 18px;
+}
+.v-tile:hover,
+.v-tile:focus-visible {
+  border-color: #87cfbb;
+  transform: translateY(-2px);
+}
+.v-tile > svg:first-child,
+.st-symbol {
+  color: #92e3c9;
+  background: #153d3c;
+  padding: 10px;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.v-tile:nth-child(3n + 2) > svg:first-child {
+  color: #ffc786;
+  background: #372c27;
+}
+.v-tile:nth-child(3n) > svg:first-child {
+  color: #b1cffa;
+  background: #20354a;
+}
+.v-tile > svg:last-child {
+  margin-left: auto;
+  color: #94b2ba;
+  align-self: center;
+  width: 17px;
+}
+.v-tile b {
+  font-family: var(--font);
+  letter-spacing: -0.03em;
+}
+.v-tile small {
+  margin-bottom: 0;
+}
+.v-chips {
+  margin: 15px 0 5px;
+  gap: 7px;
+}
+.v-chips button {
+  border: 1px solid #38545e;
+  background: #0d1b25;
+  color: #cfdee2;
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  min-height: 39px;
+}
+.v-chips button:hover,
+.v-chips button[aria-pressed="true"] {
+  background: #1c4344;
+  color: #b4ffe8;
+  border-color: #3c756b;
+}
+.v-card textarea {
+  margin: 14px 0;
+  padding: 15px;
+  resize: vertical;
+  min-height: 89px;
+  line-height: 1.55;
+  background: #081820;
+  border: 1px solid #345664;
+  border-radius: 14px;
+}
+.v-card input,
+.v-card label,
+.v-card select,
+.v-card textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+.v-card label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 0.91rem;
+  color: #d6e4eb;
+  font-weight: 540;
+}
+.v-card input:not([type="checkbox"]),
+.v-card select,
+.v-card textarea {
+  width: 100%;
+  color: #f3f6f7;
+  font-size: 1rem;
+}
+.v-card fieldset {
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+.v-card select.v-lang {
+  width: auto;
+  background-color: #102831;
+  color: var(--mint);
+  margin: 0;
+  padding-block: 7px;
+  max-width: 48%;
+}
+.v-card .text {
+  display: flex;
+  min-height: 39px;
+  text-align: left;
+}
+.v-card .primary,
+.v-card .secondary {
+  font-size: 0.94rem;
+  border-radius: 12px;
+  min-height: 44px;
+}
+.v-card .secondary {
+  padding: 10px 14px;
+}
+.v-intro form .v-row {
+  justify-content: flex-end;
+}
+.v-intro form {
+  margin-bottom: 12px;
+}
+.v-card form {
+  min-width: 0;
+}
+.v-card hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 24px 0;
+}
+.v-card .v-toggle {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.v-card .v-toggle input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.v-back,
+.v-panel {
+  max-width: 780px;
+  margin: auto;
+}
+.v-back {
+  border: 1px solid #344751;
+  background: var(--bg);
+  padding: 10px 20px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+}
+.v-panel h2 {
+  color: #ffce95;
+}
+.v-panel .primary {
+  margin-block: 9px;
+}
+.v-line {
+  margin: 7px 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  font-size: 0.955rem;
+}
+.v-line > div:first-of-type {
+  min-width: 98px;
+  flex: 1;
+}
+.v-line > svg,
+.st-empty span {
+  color: var(--mint);
+}
+.v-line .v-chips {
+  margin: 0;
+}
+.v-line .secondary {
+  min-height: 36px;
+  padding: 5px 10px;
+}
+.v-notice,
+.v-review {
+  color: #baf0e2;
+  border: 1px solid #365e5a;
+  background: #123132;
+  max-width: 780px;
+  margin: 13px auto;
+  padding: 13px 16px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.v-review p {
+  white-space: pre-wrap;
+  color: #f8f6f1;
+}
+.v-fields,
+.v-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.v-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 15px 0;
+}
+.v-stats div {
+  border-radius: 12px;
+  background: #162e36;
+  padding: 9px 14px 15px;
+}
+.v-stats b {
+  font: 680 1.08rem var(--font);
+  color: #ffc88a;
+}
+.v-panel progress {
+  width: 100%;
+  accent-color: var(--mint);
+}
+.v-card .v-import {
+  position: relative;
+  overflow: hidden;
+}
+.v-import input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.st-build summary {
+  padding: 16px 0 18px;
+  cursor: pointer;
+  color: #ffd19f;
+}
+.st-build > .primary {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.st-empty {
+  text-align: center;
+  padding: 5px 8px;
+}
+.st-symbol {
+  margin: 0 auto;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+}
+.st-symbol svg {
+  width: 27px;
+  height: 27px;
+}
+.st-empty .v-line {
+  text-align: left;
+  gap: 20px;
+}
+.st-empty span {
+  font-size: 0.83rem;
+}
+.st-code {
+  font: 13px/1.6 monospace !important;
+  tab-size: 2;
+  min-height: 330px !important;
+  white-space: pre;
+  overflow: auto;
+}
+.st-output > .v-chips {
+  margin: 0 0 18px;
+}
+.v-export {
+  margin-top: 22px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+.st-demo {
+  background: #f6f5f0;
+  color: #132820;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 16px;
+}
+.st-demo > div:first-child {
+  margin: -16px -16px 14px;
+  color: white;
+  padding: 23px;
+}
+.st-demo > div:first-child p {
+  color: #fffd;
+  font-size: 0.91rem;
+}
+.st-demo > div:first-child span {
+  font-size: 0.84rem;
+}
+.st-demo small,
+.st-demo label {
+  color: #385151;
+}
+.st-demo input:not([type="checkbox"]),
+.st-demo select {
+  color: #162520;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  color-scheme: light;
+}
+.st-demo .primary {
+  margin-bottom: 12px;
+}
+.st-demo .v-line {
+  border-color: #ccd;
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  .dd nav {
+    gap: 12px;
+  }
+  .dd nav button {
+    font-size: 0.82rem;
+  }
+  .dd .dd-switch {
+    padding-inline: 9px;
+  }
+  .dd .dd-switch svg {
+    display: none;
+  }
+  .dd .top {
+    gap: 6px;
+  }
+  .dd .brand span {
+    display: none;
+  }
+  .dd .dd-tools {
+    gap: 4px;
+  }
+  .dd .wrap {
+    width: 95%;
+  }
+}
+@media (max-width: 980px) {
+  .v-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 780px) {
+  .v-space {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .v-pagehead {
+    padding: 22px 0 48px;
+  }
+  .v-pagehead p {
+    font-size: 0.99rem;
+    max-width: 85%;
+  }
+  .v-brief h2 {
+    margin: 12px 0;
+  }
+  .v-tile {
+    gap: 10px;
+    padding: 17px;
+  }
+  .v-chips button {
+    padding: 9px 11px;
+  }
+  .v-card .v-kicker {
+    letter-spacing: 0.05em;
+  }
+  .v-cards {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .v-cards {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .v-tile {
+    align-items: center;
+  }
+  .v-tile small {
+    margin-top: 2px;
+  }
+  .v-fields {
+    grid-template-columns: 1fr;
+  }
+  .v-intro form .v-row {
+    justify-content: space-between;
+  }
+  .v-stats div {
+    padding: 6px 8px 9px;
+  }
+  .v-stats b {
+    font-size: 0.95rem;
+  }
+  .v-line {
+    gap: 8px;
+  }
+  .v-card .secondary,
+  .v-card .primary {
+    font-size: 0.87rem;
+    padding: 10px 13px;
+  }
+  .dd nav button {
+    font-size: clamp(0.66rem, 2.9vw, 0.78rem);
+  }
+  .dd nav {
+    gap: 2px;
+  }
+  .st-demo {
+    padding: 13px;
+  }
+  .v-back {
+    padding-inline: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-tile:hover {
+    transform: none;
+  }
+}
+
+.st-charge,
+.st-provider {
+  margin: 16px 0;
+  border: 1px solid #345664;
+  border-radius: 17px;
+  background: #102330;
+  padding: clamp(14px, 3vw, 22px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.st-provider {
+  margin-top: 25px;
+  background: linear-gradient(140deg, #112630, #0b1823);
+}
+.st-charge strong {
+  color: var(--mint);
+  font-size: 0.93rem;
+}
+.st-charge .v-row {
+  justify-content: space-between;
+}
+.st-charge .v-row span {
+  color: #f3c58f;
+  font-size: 0.94rem;
+}
+.st-provider summary {
+  cursor: pointer;
+  color: #b7e9dc;
+  font-weight: 650;
+}
+.st-provider .v-kicker {
+  line-height: 1.65;
+}
+.v-panel .st-charge small,
+.v-panel .st-provider small {
+  display: block;
+  margin: 8px 0;
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+.st-provider fieldset {
+  min-width: 0;
+}
+.v-panel .v-chips form {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 550px) {
+  .v-panel .v-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-provider button,
+  .st-charge button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

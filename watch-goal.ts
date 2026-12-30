@@ -59,7 +59,7 @@ async function watchGoal() {
     },
     Date.now(),
   );
-  const dir = join(homedir(), "SourceTrail", "autopilot");
+  const dir = join(homedir(), "SourceTrail-V8", "autopilot");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const stateFile = join(dir, "schedule.json"),
     reportFile = join(dir, "review.json");

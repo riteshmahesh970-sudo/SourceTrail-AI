@@ -14,10 +14,10 @@ if not exist ".venv\Scripts\python.exe" (
   )
   if errorlevel 1 goto :failure
 )
-if not exist ".venv\installed-v7" (
+if not exist ".venv\installed-v8" (
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt
   if errorlevel 1 goto :failure
-  echo ready>".venv\installed-v7"
+  echo ready>".venv\installed-v8"
 )
 ".venv\Scripts\python.exe" server.py %*
 if errorlevel 1 goto :failure

@@ -19,6 +19,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from assistant_api import register
+from checkout_api import register_checkout
 from agent_policy import Observation, build_policy
 from feeds import GUIDES, Cache, Monitor, inspect_program, iso
 from pipeline import BOARDS, ROOT, research
@@ -49,13 +51,15 @@ def application(db, watch=0, model="", transport=None):
                         await task
 
     app = FastAPI(
-        title="SourceTrail AI",
-        version="7.0.0",
+        title="SourceTrail V9",
+        version="9.0.0",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
     )
+    register(app, model, transport)
+    register_checkout(app,ROOT,Path(db))
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -72,7 +76,8 @@ def application(db, watch=0, model="", transport=None):
                 )
             if request.method == "POST":
                 size = request.headers.get("content-length", "")
-                if not size.isdecimal() or len(size) > 5 or int(size) > 4096:
+                limit = {"/api/personal/chat":18000,"/api/studio/code": 140000, "/api/outbox/prepare": 10000}.get(request.url.path,4096)
+                if not size.isdecimal() or len(size) > 6 or int(size) > limit:
                     return JSONResponse({"error": "Request too large"}, status_code=413)
         resp = await call_next(request)
         resp.headers.update(
@@ -80,7 +85,7 @@ def application(db, watch=0, model="", transport=None):
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
+                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'",
             }
         )
         return resp
@@ -166,9 +171,9 @@ def application(db, watch=0, model="", transport=None):
 if __name__ == "__main__":
     arg = argparse.ArgumentParser()
     arg.add_argument(
-        "--db", type=Path, default=Path.home() / "SourceTrail" / "sources.sqlite3"
+        "--db", type=Path, default=Path.home() / "SourceTrail-V8" / "sources.sqlite3"
     )
-    arg.add_argument("--port", type=int, default=8734)
+    arg.add_argument("--port", type=int, default=8736)
     arg.add_argument(
         "--watch-minutes",
         type=int,
@@ -178,7 +183,7 @@ if __name__ == "__main__":
     arg.add_argument(
         "--ollama",
         default="",
-        help="Optional local Ollama model for ranking and agent decisions",
+        help="Optional local Ollama model for ranking, Studio and agent decisions",
     )
     arg.add_argument("--no-browser", action="store_true")
     args = arg.parse_args()
